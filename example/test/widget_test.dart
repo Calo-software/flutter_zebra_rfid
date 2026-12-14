@@ -185,7 +185,7 @@ CaptureDashboardView _view({
       onRefresh: () async {},
       onConnect: (_) async {},
       onDisconnect: (_) async {},
-      onOverrideBarcode: (_, __) async {},
+      onOverrideBarcode: (_, _) async {},
     );
 
 CaptureDevice _device({

@@ -1,3 +1,10 @@
+## Unreleased
+
+### Changed
+- Upgrade Zebra Android API3 from 2.0.5.275 to 2.0.5.297. The Android minimum remains API 30.
+- Upgrade Zebra iOS RFID from 1.1.94 to 1.2.46 and Scanner from 1.4.43 to 1.4.48.
+- **Breaking change** — iOS apps now require iOS 17 or later. Update the Runner deployment target and Podfile, then run `pod install`.
+
 ## 0.4.11
 
 ### Changed

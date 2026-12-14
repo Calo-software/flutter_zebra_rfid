@@ -346,7 +346,7 @@ class CaptureDashboardView extends StatelessWidget {
                     onDisconnect: onDisconnect,
                     onOverrideBarcode: onOverrideBarcode,
                   ),
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemCount: devices.length,
                 ),
         ),

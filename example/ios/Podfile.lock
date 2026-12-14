@@ -20,9 +20,9 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
-  flutter_zebra_rfid: 7bab7826304fafcaccc8e63c56e94ada21f1843f
+  flutter_zebra_rfid: 37e799f9505229e7ecaddcc55432a6bb0a73bd39
   integration_test: 252f60fa39af5e17c3aa9899d35d908a0721b573
 
-PODFILE CHECKSUM: a57f30d18f102dd3ce366b1d62a55ecbef2158e5
+PODFILE CHECKSUM: 978dd492a93a8ef4ec2dc2b3631de447af34068a
 
 COCOAPODS: 1.16.2

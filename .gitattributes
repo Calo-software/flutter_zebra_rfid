@@ -1,0 +1,2 @@
+# Preserve Zebra's signed framework contents across Windows and macOS.
+ios/zebra-sdk/** -text

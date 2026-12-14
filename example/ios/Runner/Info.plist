@@ -28,6 +28,15 @@
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>App needs to connect to Zebra readers and scanners</string>
+	<key>UISupportedExternalAccessoryProtocols</key>
+	<array>
+		<string>com.zebra.scanner.SSI</string>
+		<string>com.motorolasolutions.scanner</string>
+		<string>com.symbol.rfd8X00_easytext</string>
+		<string>com.zebra.rfd8X00_easytext</string>
+		<string>com.zebra.rfd8500.rfid</string>
+		<string>com.zebra.rfd8500.scanner</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

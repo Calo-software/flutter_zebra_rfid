@@ -15,14 +15,14 @@ A new Flutter plugin project.
   s.source           = { :path => '.' }
   s.source_files = 'Classes/**/*.{h,m,swift}'
   s.dependency 'Flutter'
-  s.platform = :ios, '12.0'
+  s.platform = :ios, '17.0'
   s.vendored_frameworks = [
     'zebra-sdk/ZebraRfidSdkFramework.xcframework',
-    'zebra-sdk/ZebraScannerFramework.xcframework',
+    'zebra-sdk/ZebraScannerSDK.xcframework',
   ]
   s.public_header_files = ['Classes/**/*.h' ]
-  s.ios.frameworks = 'CoreBluetooth', 'ExternalAccessory'
-  s.library = 'z'
+  s.ios.frameworks = 'CoreBluetooth', 'ExternalAccessory', 'SystemConfiguration'
+  s.libraries = 'z', 'c++'
 
   # Flutter.framework does not contain a i386 slice.
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }
