@@ -1,31 +1,32 @@
 # flutter_zebra_rfid
 
-Reliable Flutter plugin for Zebra RFID readers (Android + iOS). Focus areas: connection resilience, structured errors, diagnostics visibility, and safer inventory lifecycle.
+Connect Zebra RFID readers and barcode scanners to Flutter apps on Android and iOS. Use the [Capture Device API](#15-capture-device-orchestration) to manage a reader and scanner together, or use the [RFID API](#5-basic-usage) for reader-only workflows.
+
+> **Upgrading an existing app?** The bundled iOS SDKs now require **iOS 17 or later**. Android still requires **API 30 or later**. Follow the [migration guide](#17-migration-guide) before rebuilding.
 
 > **Note:** Large portions of this repository (code, Gradle wiring, and documentation) were generated or refactored with help from large language models and then reviewed in this project.
 
-> Status: Android reliability features are in place, and the current release adds Capture Device orchestration for combined RFID + barcode setups. iOS supports core external reader/scanner integrations, but Bluetooth pairing helpers and reader-region APIs currently return `unsupported`.
-
 ## Contents
-1. Features
-2. Getting Started
-3. Android Setup Notes
-4. iOS Setup Notes
-5. Basic Usage
-6. Error Codes
-7. Diagnostics Snapshot
-8. Auto‑Reconnect Behavior
-9. Inventory Watchdog
-10. RF Parameters
-11. Scanning Suppression (Home Screen Quiet Mode)
-12. Tag Locating
-13. Bluetooth Pairing (Android)
-14. Reader Region Configuration (Android)
-15. Capture Device Orchestration
-16. Barcode Scanner Topology
-17. Migration Guide
-18. User Handoff & Hardware Verification
-19. Roadmap & Contributing
+
+1. [Features](#1-features)
+2. [Getting Started](#2-getting-started)
+3. [Android Setup Notes](#3-android-setup-notes)
+4. [iOS Setup Notes](#4-ios-setup-notes)
+5. [Basic Usage](#5-basic-usage)
+6. [Error Codes](#6-error-codes)
+7. [Diagnostics Snapshot](#7-diagnostics-snapshot)
+8. [Auto-Reconnect Behavior](#8-auto-reconnect-behavior)
+9. [Inventory Watchdog](#9-inventory-watchdog)
+10. [RF Parameters](#10-rf-parameters)
+11. [Scanning Suppression (Home Screen Quiet Mode)](#11-scanning-suppression-home-screen-quiet-mode)
+12. [Tag Locating](#12-tag-locating)
+13. [Bluetooth Pairing (Android)](#13-bluetooth-pairing-android)
+14. [Reader Region Configuration (Android)](#14-reader-region-configuration-android)
+15. [Capture Device Orchestration](#15-capture-device-orchestration)
+16. [Barcode Scanner Topology](#16-barcode-scanner-topology)
+17. [Migration Guide](#17-migration-guide)
+18. [User Handoff & Hardware Verification](#18-user-handoff--hardware-verification)
+19. [Roadmap & Contributing](#19-roadmap--contributing)
 
 ## 1. Features
 - Indexed reader discovery + guarded connection state machine
@@ -41,20 +42,33 @@ Reliable Flutter plugin for Zebra RFID readers (Android + iOS). Focus areas: con
 - Hardware-aware barcode scanner endpoints for built-in terminal scanners, RFD sled scanners, and external Zebra scanners
 - Capture Device orchestration for phone + Bluetooth combo reader and TC22 + RFID sled topologies
 - Combined example-app Scan Log that color-codes RFID versus barcode scans
-- Zebra Android SDK bundle refreshed to API3 `2.0.5.275`
 
 ## 2. Getting Started
-Add dependency in your `pubspec.yaml` (version placeholder below):
+Use Flutter 3.44 or later with Dart 3.12 or later. The plugin bundles all three native SDKs.
+
+To try this checkout before release, add a local dependency to your app's `pubspec.yaml`. Adjust the path to point to the plugin root.
+
 ```yaml
 dependencies:
-  flutter_zebra_rfid: ^0.4.5
+  flutter_zebra_rfid:
+    path: ../flutter_zebra_rfid
 ```
-Then run `flutter pub get`.
+Run `flutter pub get` and import the plugin in your Dart code.
 
-Import:
 ```dart
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_zebra_rfid/flutter_zebra_rfid.dart';
 ```
+
+### Bundled Zebra SDKs
+
+| Platform | Bundled version | Zebra source |
+| --- | --- | --- |
+| Android RFID and scanner control | API3 `2.0.5.297` | [Android RFID SDK](https://www.zebra.com/us/en/support-downloads/software/rfid-software/rfid-sdk-for-android.html) |
+| iOS RFID | `1.2.46` | [123RFID iOS package 1.2.47](https://www.zebra.com/us/en/support-downloads/software/rfid-software/zebra-rfid-sdk-for-ios.html) |
+| iOS barcode scanner | `1.4.48` | [Zebra Scanner SDK](https://github.com/ZebraDevs/Zebra-Scanner-SDK-iOS-SPM/releases/tag/1.4.48) |
+
+The iOS package contains RFID SDK 1.2.46 and an older Scanner framework. This plugin uses the standalone ZebraScannerSDK instead. Avoid linking a second copy of the scanner SDK in the host app.
 
 ## 3. Android Setup Notes
 
@@ -75,77 +89,53 @@ Without RFID enabled in device settings, you'll only see external Bluetooth read
 
 ---
 
-### General Android Requirements
-- Minimum SDK: 30 (required by the bundled Zebra API3 2.0.5.275 SDK)
-- USB permissions are automatically included via the plugin's manifest
-- The bundled barcode library may overwrite `android:label`; ensure manifest patch:
-```xml
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-                    xmlns:tools="http://schemas.android.com/tools">
-    <application
-            android:name=".MainApplication"
-            android:label="flutter_zebra_rfid_example"
-            android:icon="@mipmap/ic_launcher"
-            tools:replace="android:label">
-            <!-- other components -->
-    </application>
-</manifest>
-```
+### Android build configuration
 
-### Bundled Zebra SDK AARs
-- Zebra `.aar` binaries live in `android/RFIDAPI3Library` and are published to a local Maven repository (`android/localMaven`) during the first Android build.
-- The current Android bundle is based on Zebra API3 `2.0.5.275`.
-- Android now uses Zebra's consolidated `rfidapi3lib-2.0.5.275.aar`; it includes the scanner-control classes used by the barcode endpoint implementation, so the older separate `BarcodeScannerLibrary.aar` is no longer bundled.
-- No manual action is required when consuming the plugin via pub or as a path dependency; Gradle prints `[zebra] Published ...` logs on the first run.
-- If the artifacts are ever deleted, rerun:
-    ```bash
-    cd android
-    ./gradlew publishZebraAarsToLocalMaven
-    ```
-    (This task is also invoked automatically by `flutter build/run` when needed.)
-- USB-only deployments: as of the next release, BLE permissions are requested only when Bluetooth discovery is required. If users deny BLE prompts, USB reader discovery still succeeds.
-- The Android test configuration now includes Robolectric and Mockito-based unit test support for plugin-side behavior.
+- Set `minSdk` to at least 30. The [example app](example/android/app/build.gradle) uses `compileSdk` 36 and Java 17.
+- The plugin declares USB host support and Bluetooth permissions in its [manifest](android/src/main/AndroidManifest.xml). USB discovery can run without Bluetooth discovery permissions.
+- If manifest merging reports an `android:label` conflict, keep your app label and add `tools:replace="android:label"` to the existing `<application>` element. See the [example manifest](example/android/app/src/main/AndroidManifest.xml) for the `tools` namespace.
+
+Gradle resolves `rfidapi3lib-2.0.5.297.aar` from the plugin's local Maven repository. The AAR contains RFID and scanner control. Remove any duplicate Zebra AARs from your app's `android/app/libs` directory. Gradle recreates missing local Maven artifacts from `android/RFIDAPI3Library` when configuring the build.
 
 ## 4. iOS Setup Notes
-- Enable Background Modes: External accessory communication, Uses BLE accessories
-- Add supported external accessory protocols for your Zebra device (see Zebra docs)
-- Core RFID flows are supported on iOS.
-- Bluetooth pairing/discovery helper APIs currently return `unsupported` on iOS.
-- Reader region configuration currently returns `unsupported` on iOS.
+
+1. Use Xcode 16 or later. Set the Runner deployment target to **17.0** or higher for Debug, Profile and Release. Set the same version in the [Podfile](example/ios/Podfile) with `platform :ios, '17.0'`.
+2. Add `NSBluetoothAlwaysUsageDescription` and the `UISupportedExternalAccessoryProtocols` entries for your hardware to [Info.plist](example/ios/Runner/Info.plist). Explain why your app needs Bluetooth.
+3. If your app communicates with accessories in the background, enable the relevant Background Modes in Xcode for external accessories and Bluetooth LE.
+4. Run `flutter pub get` from the app root, then `pod install` from its `ios` directory. Open `Runner.xcworkspace` in Xcode.
+
+The plugin supports external readers and scanners on iOS. Bluetooth pairing helpers and reader region configuration return `unsupported`. Pair devices in iOS Settings when required.
 
 ## 5. Basic Usage
-Pseudo-flow in your app:
-```dart
-final api = FlutterZebraRfid();
-await api.updateAvailableReaders(connectionType: ReaderConnectionType.all);
-final readers = await api.onAvailableReadersChanged.first;
-if (readers.isEmpty) {
-    // handle no readers
-}
-await api.connectReader(readerId: readers.first.id);
+For a single reader, subscribe to discovery updates before refreshing. Present the returned readers in your UI and pass the selected reader to `connect`. Keep the subscriptions for the lifetime of the screen and cancel them when it closes.
 
-// Listen for status / tag events
-api.onTagsRead.listen((tags) { /* update UI */ });
-api.onTagsLocated.listen((tags) { /* handle tags with distance info */ });
-api.onReaderConnectionError.listen((err) { /* switch on err.code */ });
-api.onReaderConnectionStatusChanged.listen((s) { /* connection state updates */ });
-api.onBatteryDataReceived.listen((battery) {
-  print('${battery.percentage}% (${battery.sourceLabel})');
+```dart
+final api = FlutterZebraRfidApi();
+
+final readers = api.onAvailableReadersChanged.listen((available) {
+  // Update the device picker. An empty list means no readers were found.
+});
+final tags = api.onTagsRead.listen((batch) {
+  // Update the inventory view with the tags from this batch.
+});
+final errors = api.onReaderConnectionError.listen((error) {
+  // Show a recovery action based on error.code.
 });
 
-// Requests a fresh percentage. This is also requested automatically on connect.
-await api.triggerDeviceStatus();
+Future<void> refresh() =>
+    api.updateAvailableReaders(connectionType: ReaderConnectionType.all);
 
-// Start inventory
-await api.startInventory();
+Future<void> connect(Reader selected) =>
+    api.connectReader(readerId: selected.id);
 
-// Stop inventory (safe to call even if already stopped)
-await api.stopInventory();
-
-// Diagnostics snapshot
-final diag = await api.diagnostics();
-print('Connect attempts: ${diag.connectAttempts} last error: ${diag.lastErrorCode}');
+Future<void> stopListening() async {
+  await readers.cancel();
+  await tags.cancel();
+  await errors.cancel();
+}
 ```
+
+Call `refresh()` when opening the picker. Watch `api.onReaderConnectionStatusChanged` for the connected state before scanning. Press and release the reader trigger to start and stop inventory. Listen on `api.onBatteryDataReceived` for battery updates and call `await api.triggerDeviceStatus()` to request a fresh reading.
 
 Supported PP+ sleds report Zebra battery statistics, including health and cycle
 count when available; other readers use Zebra's standard battery event.
@@ -170,9 +160,9 @@ Call `diagnostics()` for a lightweight point‑in‑time struct. Recommended usa
 - Attach to bug reports
 - Poll only on demand (avoid high-frequency loops)
 
-Fields (current set): `connectionState`, `connectAttempts`, `lastErrorCode`, `lastErrorMessage`, `lastConnectStartTimestamp`, `lastConnectDurationMs`, `isLocating`, `scanningEnabled`, `scanningEnabledLastToggleMs`.
+Fields (current set): `connectionState`, `connectAttempts`, `lastErrorCode`, `lastErrorMessage`, `lastConnectStartMs`, `lastConnectDurationMs`, `isLocating`, `scanningEnabled`, `scanningEnabledLastToggleMs`.
 
-## 8. Auto‑Reconnect Behavior
+## 8. Auto-Reconnect Behavior
 Triggered only on unexpected disconnect (not manual user disconnect). Backoff schedule:
 `1s → 2s → 4s → 8s → 15s` (max 5 attempts). If exhausted, an error is emitted and state returns to DISCONNECTED.
 
@@ -196,9 +186,10 @@ Use these for diagnostics rather than user‑facing configuration (configuration
 Sometimes you want hardware trigger pulls to be ignored (e.g., while the user is on a non‑inventory screen). Use the suppression API:
 
 ```dart
-await api.setScanningEnabled(false); // disables trigger-started inventory; stops current inventory
+final api = FlutterZebraRfidApi();
+await api.setScanningEnabled(enabled: false); // disables trigger-started inventory; stops current inventory
 // ... navigate to home screen ...
-await api.setScanningEnabled(true); // re-enable when entering scanning workflow
+await api.setScanningEnabled(enabled: true); // re-enable when entering scanning workflow
 ```
 
 Behavior:
@@ -214,29 +205,28 @@ The plugin supports Zebra's multi-tag locate feature, which provides relative di
 ### How it Works
 Tag locating uses the RSSI (Received Signal Strength Indicator) and Zebra's MultiTagLocate API to calculate relative distances to specified tags. When locating is active:
 - The reader continuously scans for the specified tags
-- Distance measurements are provided as a percentage (0.0 to 1.0) where lower values indicate closer proximity
+- Android scales the SDK's relative distance reading to a value between 0.0 and 1.0
 - Tags are reported via the `onTagsLocated` stream with `relativeDistance` values
 
 ### Usage Example
 ```dart
-final api = FlutterZebraRfid();
+final api = FlutterZebraRfidApi();
 
 // Listen for locate events
 api.onTagsLocated.listen((tags) {
   for (final tag in tags) {
-    print('Tag: ${tag.id}');
-    print('RSSI: ${tag.rssi}');
+    debugPrint('RSSI: ${tag.rssi}');
     if (tag.relativeDistance != null) {
       final percentage = (tag.relativeDistance! * 100).toStringAsFixed(0);
-      print('Distance: $percentage% (closer to 0% = nearer)');
+      debugPrint('Relative distance: $percentage%');
     }
   }
 });
 
-// Start locating specific tags
+// Replace these sample IDs with EPCs from your inventory.
 final tagsToLocate = [
-  RfidTag(id: 'E2801170...',  rssi: 0), // RSSI value is ignored for locate input
-  RfidTag(id: 'E2801171...', rssi: 0),
+  RfidTag(id: 'E28011700000000000000001', rssi: 0), // RSSI value is ignored for locate input
+  RfidTag(id: 'E28011700000000000000002', rssi: 0),
 ];
 
 await api.startLocating(tags: tagsToLocate);
@@ -278,17 +268,20 @@ Example:
 final api = FlutterZebraRfidApi();
 
 api.onBluetoothDeviceDiscovered.listen((device) {
-  print('Found ${device.name ?? 'Unknown'} @ ${device.address}');
+  debugPrint('Discovered a scanner. Paired: ${device.isPaired}');
 });
 
 api.onBluetoothPairingResult.listen((result) {
-  print('Pairing ${result.success ? 'succeeded' : 'failed'} for ${result.device.address}');
+  debugPrint('Pairing ${result.success ? 'succeeded' : 'failed'}');
 });
 
 await api.startBluetoothScan();
-final bondedDevices = await api.getBondedDevices();
-if (bondedDevices.isNotEmpty) {
-  await api.pairBluetoothDevice(address: bondedDevices.first.address);
+// Call this from the picker when the user selects a discovered device.
+Future<void> pair(BluetoothDevice device) async {
+  await api.stopBluetoothScan();
+  if (!device.isPaired) {
+    await api.pairBluetoothDevice(address: device.address);
+  }
 }
 ```
 
@@ -311,8 +304,11 @@ Example:
 final api = FlutterZebraRfidApi();
 
 final regions = await api.supportedReaderRegions();
-if (regions.isNotEmpty) {
-  await api.setReaderRegion(regionCode: regions.first.code);
+// Let the user select the correct region for the deployment location.
+Future<void> applyRegion(ReaderRegion selected) async {
+  if (regions.any((region) => region.code == selected.code)) {
+    await api.setReaderRegion(regionCode: selected.code);
+  }
 }
 ```
 
@@ -332,7 +328,7 @@ capture.capture.onAvailableCaptureDevicesChanged.listen((devices) {
 });
 
 capture.capture.onActiveCaptureDeviceChanged.listen((device) {
-  print('${device?.displayName}: ${device?.status}');
+  debugPrint('Capture status: ${device?.status}');
 });
 
 await capture.capture.refreshCaptureDevices();
@@ -363,7 +359,7 @@ capture.barcode.onAvailableBarcodeScannersChanged.listen((endpoints) {
 });
 
 capture.barcode.onBarcodeRead.listen((barcode) {
-  print('${barcode.data} from ${barcode.source} / ${barcode.scannerName}');
+  debugPrint('Barcode received from ${barcode.source}');
 });
 
 await capture.barcode.refreshBarcodeScanners();
@@ -384,18 +380,26 @@ When multiple barcode endpoints are available, the plugin reports all of them an
 The example app includes a barcode tab that lists endpoints by hardware source, allows selecting the active scanner, and shows recent scans with source metadata.
 
 ## 17. Migration Guide
-See `docs/MIGRATION_vNEXT.md` for detailed behavioral diffs and required upgrade steps.
+### Upgrading the bundled SDKs
 
-Treat `0.4.0` as a compatibility-review release:
-- Existing RFID and barcode APIs remain available.
-- User-facing connection flows should prefer Capture Device orchestration.
-- Android apps should be fully rebuilt/reinstalled after upgrading because native Kotlin and generated Pigeon surfaces changed.
-- Apps that previously connected RFID and barcode separately should retest setup order and scan routing.
+| Platform | Previous SDK | New SDK | App change |
+| --- | --- | --- | --- |
+| Android API3 | 2.0.5.275 | 2.0.5.297 | Keep `minSdk` at 30 or higher. |
+| iOS RFID | 1.1.94 | 1.2.46 | Raise the app and Podfile deployment targets to 17.0 or higher. |
+| iOS Scanner | 1.4.43 | 1.4.48 | Remove any manually linked `ZebraScannerFramework`. CocoaPods supplies `ZebraScannerSDK` through the plugin. |
+
+If your app must support iOS 16 or earlier, keep the previous plugin revision. When upgrading, follow the [iOS setup steps](#4-ios-setup-notes) and rebuild the native app on each platform. Hot reload cannot replace the bundled libraries.
+
+After installing the new build, connect a reader, scan a tag, scan a barcode, and reconnect after disconnecting. On a TC22 with a sled, verify that barcode events come from the selected scanner and RFID events come from the sled.
+
+### Migrating older connection flows
+
+The low-level RFID and barcode APIs remain available. For apps that connect them separately, review the [Capture Device workflow](#15-capture-device-orchestration) and the [earlier migration notes](docs/MIGRATION_vNEXT.md).
 
 ## 18. User Handoff & Hardware Verification
-Use `docs/PLUGIN_USER_HANDOFF.md` when passing this release to app teams or plugin consumers.
+Use [Plugin User Handoff](docs/PLUGIN_USER_HANDOFF.md) when passing this release to app teams or plugin consumers.
 
-Use `docs/CAPTURE_DEVICE_MANUAL_TEST_MATRIX.md` for hardware verification across:
+Use [Capture Device Manual Test Matrix](docs/CAPTURE_DEVICE_MANUAL_TEST_MATRIX.md) for hardware verification across:
 - Android phone plus Bluetooth combo reader
 - iOS phone plus Bluetooth combo reader
 - TC22 docked into RFID sled with TC22 built-in barcode scanner
@@ -407,7 +411,7 @@ The example app has four tabs:
 - **Scan Log**: combined RFID and barcode scan evidence, color-coded by type.
 
 ## 19. Roadmap & Contributing
-Roadmap: `docs/ROADMAP.md`
+Roadmap: [Roadmap](docs/ROADMAP.md)
 
 Contributions welcome once core parity stabilizes. Please include:
 1. Clear description & rationale
@@ -415,7 +419,7 @@ Contributions welcome once core parity stabilizes. Please include:
 3. Diagnostics snapshot (if a runtime issue)
 
 ## License
-See `LICENSE` file.
+See the [license](LICENSE).
 
 ## Disclaimer
 This project is not affiliated with Zebra Technologies. All SDK binaries remain subject to original vendor licensing.

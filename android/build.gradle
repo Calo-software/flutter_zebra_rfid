@@ -12,7 +12,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        // Zebra API3 2.0.5.275 sample apps declare minSdkVersion 30.
+        // Zebra API3 2.0.5.297 sample apps declare minSdkVersion 30.
         // If consumers need API <30 they must use an earlier SDK bundle.
         minSdk = 30
         // (No targetSdk needed for library; rely on consumer constraints)

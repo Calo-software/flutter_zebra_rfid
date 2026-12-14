@@ -1,5 +1,5 @@
 import os
-import ZebraScannerFramework
+import ZebraScannerSDK
 
 @available(iOS 14.0, *)
 class FlutterZebraBarcodeSdk: NSObject, FlutterZebraBarcode, ISbtSdkApiDelegate {
@@ -172,14 +172,6 @@ class FlutterZebraBarcodeSdk: NSObject, FlutterZebraBarcode, ISbtSdkApiDelegate 
         _logger.debug("Firmware update event")
     }
     
-    func sbtEventImage(_ imageData: Data!, fromScanner scannerID: Int32) {
-        _logger.debug("Image event: \(scannerID)")
-    }
-    
-    func sbtEventVideo(_ videoFrame: Data!, fromScanner scannerID: Int32) {
-        _logger.debug("Video event: \(scannerID)")
-    }
-    
 
     // MARK: PRIVATE
     private let _logger = Logger(subsystem: Bundle.main.bundleIdentifier!, category: "generic")
@@ -193,8 +185,7 @@ class FlutterZebraBarcodeSdk: NSObject, FlutterZebraBarcode, ISbtSdkApiDelegate 
     private func subscribeToEvents() {
         let mask = Int32(SBT_EVENT_SCANNER_APPEARANCE) |
         Int32(SBT_EVENT_SCANNER_DISAPPEARANCE) | Int32(SBT_EVENT_SESSION_ESTABLISHMENT) |
-              Int32(SBT_EVENT_SESSION_TERMINATION) | Int32(SBT_EVENT_BARCODE) | Int32(SBT_EVENT_IMAGE) |
-              Int32(SBT_EVENT_VIDEO)
+              Int32(SBT_EVENT_SESSION_TERMINATION) | Int32(SBT_EVENT_BARCODE)
         
         _barcodeApi.sbtSubsribe(forEvents: Int32(mask))
         _barcodeApi.sbtEnableBluetoothScannerDiscovery(true)

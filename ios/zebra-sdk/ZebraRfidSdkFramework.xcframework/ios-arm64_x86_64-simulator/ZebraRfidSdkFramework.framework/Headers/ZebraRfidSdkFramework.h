@@ -63,6 +63,7 @@ FOUNDATION_EXPORT const unsigned char ZebraRfidSdkFrameworkVersionString[];
 #import <ZebraRfidSdkFramework/RfidGetActiveEnpoints.h>
 #import <ZebraRfidSdkFramework/RfidIOTStatusEvent.h>
 #import <ZebraRfidSdkFramework/RfidConnectedInterfaceEvent.h>
+#import <ZebraRfidSdkFramework/RfidNotificationDebugEvent.h>
 
 
 

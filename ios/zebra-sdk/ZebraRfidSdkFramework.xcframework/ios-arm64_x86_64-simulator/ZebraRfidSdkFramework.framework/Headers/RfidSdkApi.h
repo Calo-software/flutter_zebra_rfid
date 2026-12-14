@@ -38,6 +38,12 @@
 #import "RfidSetEndPointConfig.h"
 #import "RfidGetEndPointConfig.h"
 #import "RfidGetActiveEnpoints.h"
+#import "ReadAccessParams.h"
+#import "WriteAccessParams.h"
+#import "SRFID_ERROR_INFO.h"
+#import "LockAccessParams.h"
+#import "BlockEraseAccessParams.h"
+
 
 #ifndef __RFID_SDK_API__
 #define __RFID_SDK_API__
@@ -84,7 +90,7 @@
 
 - (SRFID_RESULT) srfidGetTagReportConfiguration:(int)readerID aTagReportConfig:(srfidTagReportConfig**)reportConfig aStatusMessage:(NSString**)statusMessage;
 - (SRFID_RESULT) srfidSetTagReportConfiguration:(int)readerID aTagReportConfig:(srfidTagReportConfig*)reportConfig aStatusMessage:(NSString**)statusMessage;
-
+- (int)srfidGetMaxNumOperationsInAccessSequence:(int)readerID;
 - (SRFID_RESULT) srfidGetReaderVersionInfo:(int)readerID aReaderVersionInfo:(srfidReaderVersionInfo**)readerVersionInfo aStatusMessage:(NSString**)statusMessage;
 
 - (SRFID_RESULT) srfidGetReaderCapabilitiesInfo:(int)readerID aReaderCapabilitiesInfo:(srfidReaderCapabilitiesInfo**)readerCapabilitiesInfo aStatusMessage:(NSString**)statusMessage;
@@ -146,7 +152,15 @@
 - (SRFID_RESULT) srfidGetUSBBatchModeConfig:(int)readerID aBatchModeConfig:(SRFID_BATCHMODECONFIG*)batchModeConfig aStatusMessage:(NSString**)statusMessage;
 - (SRFID_RESULT) srfidSetUSBBatchModeConfig:(int)readerID aBatchModeConfig:(SRFID_BATCHMODECONFIG)batchModeConfig aStatusMessage:(NSString**)statusMessage;
 
-- (SRFID_RESULT) srfidgetTags:(int)readerID aStatusMessage:(NSString**)statusMessage;
+#pragma mark - Tag Data Management
+
+- (SRFID_RESULT)srfidgetTags:(int)readerID
+              aStatusMessage:(NSString **)statusMessage;
+
+- (SRFID_RESULT)srfidGetReadTags:(int)readerID
+                        aTagData:(NSArray **)tagData
+                        aMaxTags:(int)maxTags;
+
 - (SRFID_RESULT) srfidGetConfigurations;
 
 - (SRFID_RESULT) srfidPurgeTags:(int)readerID aStatusMessage:(NSString**)statusMessage;
@@ -159,10 +173,12 @@
 - (void)srfidStartCmdOperationStopTimer:(int)readerID;
 - (void)srfidStopCmdOperationStopTimer:(int)readerID;
 
+#pragma mark Debug Log APIs
 - (SRFID_RESULT) srfidEnableDebugLog;
 - (SRFID_RESULT) srfidDisableDebugLog;
 - (SRFID_RESULT) srfidResetDebugLog;
 - (SRFID_RESULT) srfidRetrieveDebugLog:(NSString **)debugLog;
+- (BOOL) srfidIsDebugLogEnabled;
 
 
 - (SRFID_RESULT) srfidReadTagAsync:(int)readerID aTagID:(NSString*)tagID aAccessTagData:(srfidTagData**)accessTagData aMemoryBank:(SRFID_MEMORYBANK)memoryBankID aOffset:(short)offset aLength:(short)length aPassword:(long)password aStatusMessage:(NSString**)statusMessage;
@@ -181,7 +197,36 @@
 
 - (SRFID_RESULT) srfidBlockEraseAsync:(int)readerID aAccessCriteria:(srfidAccessCriteria*)accessCriteria aMemoryBank:(SRFID_MEMORYBANK)memoryBankID aOffset:(short)offset aLength:(short)length aPassword:(long)password aStatusMessage:(NSString**)statusMessage;
 
+#pragma mark Access Sequence
 - (SRFID_RESULT) srfidPerformAccessInSequence:(int)readerID aAccessCriteria:(srfidAccessCriteria*)accessCriteria aAccessParameters: (NSArray *)accessParameters aStatusMessage:(NSString**)statusMessage;
+
+/** Clear the pending operation buffer (call before building a new sequence). */
+- (SRFID_RESULT) srfidAccessSequenceDeleteAll:(int)readerID aStatusMessage:(NSString**)statusMessage;
+
+/** Add one operation to the pending buffer. */
+- (SRFID_RESULT) srfidAccessSequenceAdd:(int)readerID aAccessParameters:(srfidAccessParameters*)accessParameters aStatusMessage:(NSString**)statusMessage;
+
+/** Remove a previously added operation from the pending buffer (matched by identity). */
+- (SRFID_RESULT) srfidAccessSequenceDelete:(int)readerID aAccessParameters:(srfidAccessParameters*)accessParameters aStatusMessage:(NSString**)statusMessage;
+
+/** Return the number of operations currently in the pending buffer. */
+- (int) srfidAccessSequenceGetLength:(int)readerID;
+
+/** Return the operation at the given index, or nil if out of range. */
+- (srfidAccessParameters*) srfidAccessSequenceGetOperation:(int)readerID atIndex:(int)index;
+
+/** Execute buffered operations, applying an access-criteria tag filter. */
+- (SRFID_RESULT) srfidAccessSequencePerform:(int)readerID aAccessCriteria:(srfidAccessCriteria*)accessCriteria aStatusMessage:(NSString**)statusMessage;
+
+/** Execute buffered operations without a tag filter. */
+- (SRFID_RESULT) srfidAccessSequencePerformNoFilter:(int)readerID aStatusMessage:(NSString**)statusMessage;
+
+/** Stop a running access sequence. */
+- (SRFID_RESULT) srfidAccessSequenceStop:(int)readerID aStatusMessage:(NSString**)statusMessage;
+
+/** Unique-tag summary: success = tag's last round succeeded; failure = tag's last round failed. Call after srfidAccessSequenceStop. */
+- (SRFID_RESULT) srfidGetLastAccessResult:(int)readerID aSuccessCount:(int*)successCount aFailureCount:(int*)failureCount;
+
 #pragma mark UniqueTagsReport
 - (SRFID_RESULT) srfidSetUniqueTagReportConfiguration:(int)readerID aUtrConfiguration:(srfidUniqueTagsReport*)UtrConfiguration aStatusMessage:(NSString**)statusMessage;
 - (SRFID_RESULT) srfidGetUniqueTagReportConfiguration:(int)readerID aUtrConfiguration:(srfidUniqueTagsReport**)UtrConfiguration aStatusMessage:(NSString**)statusMessage;
@@ -255,34 +300,95 @@
 - (SRFID_RESULT) srfidAdminLogin:(int)readerID password:(NSString*)password aStatusMessage:(NSString**)statusMessage;
 - (SRFID_RESULT) srfidChangePassword:(int)readerID oldPassword:(NSString*)oldPassword andNewPassword:(NSString*)newPassword andreEnterPassword:(NSString*)reEnterPassword aStatusMessage:(NSString**)statusMessage;
 
-- (SRFID_RESULT) srfidProtectTag:(int)readerID
-                          aTagID:(NSString*)tagID
-                  aAccessTagData:(srfidTagData**)accessTagData
-                       aPassword:(NSString*)password
-                  aStatusMessage:(NSString**)statusMessage;
 
-- (SRFID_RESULT) srfidUnprotectTag:(int)readerID
-                            aTagID:(NSString*)tagID
-                    aAccessTagData:(srfidTagData**)accessTagData
-                         aPassword:(NSString*)password
-                    aStatusMessage:(NSString**)statusMessage;
+- (SRFID_RESULT) enableTagProtection:(int)readerID
+                               tagID:(NSString*)tagID
+                             tagData:(srfidTagData**)tagData
+                            password:(NSString*)password
+                       statusMessage:(NSString**)statusMessage;
 
-- (SRFID_RESULT) srfidEnableTagVisibility:(int)readerID
-                         aPassword:(NSString*)password
-                    aStatusMessage:(NSString**)statusMessage;
+- (SRFID_RESULT) disableTagProtection:(int)readerID
+                                tagID:(NSString*)tagID
+                              tagData:(srfidTagData**)tagData
+                             password:(NSString*)password
+                        statusMessage:(NSString**)statusMessage;
+
+- (SRFID_RESULT) enableTagVisibility:(int)readerID
+                            password:(NSString*)password
+                       statusMessage:(NSString**)statusMessage;
 
 
-- (SRFID_RESULT) srfidDisableTagVisibility:(int)readerID
-                         aPassword:(NSString*)password
-                    aStatusMessage:(NSString**)statusMessage;
+- (SRFID_RESULT) disableTagVisibility:(int)readerID
+                            aPassword:(NSString*)password
+                        statusMessage:(NSString**)statusMessage;
 
-- (SRFID_RESULT) srfidSetTagFocus:(int)readerID
-                        isTagFocusEnable:(BOOL)isTagFocusEnable
-                   aStatusMessage:(NSString**)statusMessage;
+- (SRFID_RESULT) setTagFocus:(int)readerID
+                      enable:(BOOL)enable
+               statusMessage:(NSString**)statusMessage;
 
-- (SRFID_RESULT) srfidConfigureTagQuiet:(int)readerID  enumTagquietMasks:(NSMutableArray*)tagQuietMasksArray enumTarget:(SRFID_SELECTTARGET)target stateAwareAction:(SRFID_SELECTACTION)stateAwareAction aStatusMessage:(NSString**)statusMessage;
+- (SRFID_RESULT) setTagQuiet:(int)readerID  masks:(NSMutableArray*)masks enumTarget:(SRFID_SELECTTARGET)target action:(SRFID_SELECTACTION)action statusMessage:(NSString**)statusMessage;
+
+- (SRFID_RESULT) setFastID:(int)readerID  enable:(BOOL)enable statusMessage:(NSString**)statusMessage;
+
+- (SRFID_RESULT) setInventoryprotocol:(int)readerID   protocol:(SRFID_ENUM_INVENTORY_PROTOCOL)protocol statusMessage:(NSString**)statusMessage;
+
+- (SRFID_RESULT) getInventoryProtocol:(int)readerID  protocol:(SRFID_ENUM_INVENTORY_PROTOCOL*)protocol statusMessage:(NSString**)statusMessage;
+
+
+- (SRFID_RESULT)deleteAllPreFilters:(int)readerID aStatusMessage:(NSString**)statusMessage;
+
+- (SRFID_RESULT)deletePreFilter:(int)readerID aPreFilters:(srfidPreFilter*)preFilter aStatusMessage:(NSString**)statusMessage;
+- (SRFID_RESULT)addPreFilter:(int)readerID aPreFilter:(srfidPreFilter *)preFilter aStatusMessage:(NSString **)statusMessage;
+- (SRFID_RESULT)addPreFilter:(int)readerID aPreFilters:(NSArray*)filtersList aStatusMessage:(NSString **)statusMessage;
+
+- (SRFID_RESULT) srfidGetCradleStatus:(int)readerID aCradleStatus:(SRFID_CRADLE_STATUS*)cradleStatus aStatusMessage:(NSString**)statusMessage;
+
+- (SRFID_RESULT) setFriendlyName: (int)readerID friendlyName:(NSString*)friendlyName  aStatusMessage:(NSString**)statusMessage;
+- (SRFID_RESULT) getFriendlyName:(int)readerID friendlyName:(NSString**)friendlyName aStatusMessage:(NSString**)statusMessage;
+//- (SRFID_RESULT) getFriendlyName:(int)readerID friendlyNameArray:(NSMutableArray*)friendlyNameArray  aStatusMessage:(NSString**)statusMessage;
+
+- (SRFID_RESULT) srfidSetReaderLog:(int)readerID logState:(SRFID_LOGSTATE)logState state:(BOOL)state aStatusMessage:(NSString**)statusMessage;
+- (SRFID_RESULT) srfidGetReaderLog:(int)readerID logState:(SRFID_LOGSTATE)logState aStatusMessage:(NSString**)statusMessage;
+- (SRFID_RESULT) srfidSetRealTimeReaderLog:(int)readerID logType:(SRFID_REALTIMELOGSTYPE)logType aStatusMessage:(NSString**)statusMessage;
+
+
+// 1. Sync Read
+- (SRFID_RESULT)srfidReadWait:(int)readerID
+                       aTagID:(NSString *)tagID
+                   readParams:(zt_ReadAccessParams *)params
+                   bPrefilter:(BOOL)bPrefilter
+               aAccessTagData:(srfidTagData **)accessTagData
+               aStatusMessage:(NSString **)statusMessage;
+
+
+- (SRFID_RESULT)srfidWriteWait:(int)readerID
+                        aTagID:(NSString *)tagID
+                   writeParams:(zt_WriteAccessParams *)params
+                    bPrefilter:(BOOL)bPrefilter
+                 bTIDPrefilter:(BOOL)bTIDPrefilter
+                aAccessTagData:(srfidTagData **)accessTagData
+                aStatusMessage:(NSString **)statusMessage;
+
+- (SRFID_RESULT)srfidLockWait:(int)readerID
+                       aTagID:(NSString *)tagID
+                   lockParams:(zt_LockAccessParams *)params
+                   bPrefilter:(BOOL)bPrefilter
+               aAccessTagData:(srfidTagData **)accessTagData
+               aStatusMessage:(NSString **)statusMessage;
+
+- (SRFID_RESULT)srfidBlockEraseWait:(int)readerID
+                             aTagID:(NSString *)tagID
+                     eraseParams:(zt_BlockEraseAccessParams *)params
+                     bPrefilter:(BOOL)bPrefilter
+                 aAccessTagData:(srfidTagData **)accessTagData
+                 aStatusMessage:(NSString **)statusMessage;
+
+// Get Last Error Info
+- (SRFID_RESULT) getLastErrorInfo:(int)readerID aErrorInfo:(SRFID_ERROR_INFO**)errorInfo;
+
+//Enable Wifi Channel Band
+- (SRFID_RESULT) enableWifiChannelBand:(int)readerID channelValue:(int)channelValue  aStatusMessage:(NSString **)statusMessage;
 
 @end
-
 
 #endif /* __RFID_SDK_API__ */
